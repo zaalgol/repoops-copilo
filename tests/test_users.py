@@ -1,7 +1,18 @@
+import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+import app.routers.users as users_module
 
 client = TestClient(app)
+
+SEED_USERS = list(users_module._USERS)
+
+
+@pytest.fixture(autouse=True)
+def reset_users():
+    users_module._USERS[:] = list(SEED_USERS)
+    yield
+    users_module._USERS[:] = list(SEED_USERS)
 
 
 def test_get_users_default():
@@ -67,3 +78,33 @@ def test_get_user_not_found():
     response = client.get("/users/999")
     assert response.status_code == 404
     assert response.json()["detail"] == "User not found"
+
+
+def test_create_user():
+    response = client.post("/users", json={"name": "Hank Green", "email": "hank@example.com"})
+    assert response.status_code == 201
+    data = response.json()
+    assert data["id"] == 8
+    assert data["name"] == "Hank Green"
+    assert data["email"] == "hank@example.com"
+
+
+def test_create_user_duplicate_email():
+    response = client.post("/users", json={"name": "Alice Copy", "email": "alice@example.com"})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Email already exists"
+
+
+def test_create_user_duplicate_email_case_insensitive():
+    response = client.post("/users", json={"name": "Alice Copy", "email": "ALICE@EXAMPLE.COM"})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Email already exists"
+
+
+def test_create_user_missing_fields():
+    response = client.post("/users", json={"name": "No Email"})
+    assert response.status_code == 422
+    
+def test_create_user_invalid_email():
+    response = client.post("/users", json={"name": "Bad Email", "email": "not-an-email"})
+    assert response.status_code == 422

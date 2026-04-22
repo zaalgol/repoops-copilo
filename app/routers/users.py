@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from app.dependencies import PaginationDep
-from app.models import User, PaginatedUsers
+from app.models import User, UserCreate, PaginatedUsers
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -39,3 +39,14 @@ def get_user(user_id: int) -> User:
         if user.id == user_id:
             return user
     raise HTTPException(status_code=404, detail="User not found")
+
+
+@router.post("", response_model=User, status_code=201)
+def create_user(body: UserCreate) -> User:
+    for user in _USERS:
+        if user.email.lower() == body.email.lower():
+            raise HTTPException(status_code=400, detail="Email already exists")
+    new_id = max((u.id for u in _USERS), default=0) + 1
+    new_user = User(id=new_id, name=body.name, email=body.email)
+    _USERS.append(new_user)
+    return new_user
