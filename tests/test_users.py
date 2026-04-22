@@ -1,0 +1,69 @@
+from fastapi.testclient import TestClient
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_get_users_default():
+    response = client.get("/users")
+    assert response.status_code == 200
+    data = response.json()
+    assert "items" in data
+    assert data["page"] == 1
+    assert data["page_size"] == 20
+    assert data["total"] == 7
+    assert len(data["items"]) == 7
+    assert data["has_next"] is False
+
+
+def test_get_users_pagination():
+    response = client.get("/users?page=2&page_size=3")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["page"] == 2
+    assert data["page_size"] == 3
+    assert len(data["items"]) == 3
+    assert data["items"][0]["id"] == 4
+    assert data["has_next"] is True
+
+
+def test_get_users_last_page_partial():
+    response = client.get("/users?page=3&page_size=3")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["items"]) == 1
+    assert data["has_next"] is False
+
+
+def test_get_users_beyond_last_page():
+    response = client.get("/users?page=999")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["items"] == []
+    assert data["total"] == 7
+    assert data["has_next"] is False
+
+
+def test_get_users_invalid_page():
+    response = client.get("/users?page=0")
+    assert response.status_code == 422
+
+
+def test_get_users_page_size_too_large():
+    response = client.get("/users?page_size=101")
+    assert response.status_code == 422
+
+
+def test_get_user_found():
+    response = client.get("/users/1")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["id"] == 1
+    assert data["name"] == "Alice Smith"
+    assert data["email"] == "alice@example.com"
+
+
+def test_get_user_not_found():
+    response = client.get("/users/999")
+    assert response.status_code == 404
+    assert response.json()["detail"] == "User not found"
