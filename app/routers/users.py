@@ -50,3 +50,12 @@ def create_user(body: UserCreate) -> User:
     new_user = User(id=new_id, name=body.name, email=body.email)
     _USERS.append(new_user)
     return new_user
+
+
+@router.delete("/{user_id}", status_code=204)
+def delete_user(user_id: int) -> None:
+    for i, user in enumerate(_USERS):
+        if user.id == user_id:
+            _USERS.pop(i)
+            return
+    raise HTTPException(status_code=404, detail="User not found")

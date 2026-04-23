@@ -1,3 +1,19 @@
 {
-  "model": "sonnet"
+  "model": "sonnet",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "agent",
+            "if": "Edit(app/*)|Write(app/*)",
+            "prompt": "A file in the app/ directory was just modified. The hook input is: $ARGUMENTS\n\nYour job is to keep docs/app.md up to date.\n\n1. Read the modified file path from the tool_input in the hook input above.\n2. Read all relevant files in app/ (models, routers, dependencies, main.py).\n3. Read the current docs/app.md at C:/code/claude/repoops-copilot/docs/app.md.\n4. If the change affects the public API, data model, storage behaviour, or design rules, update docs/app.md to reflect the current state. Keep the same concise format.\n5. If nothing in docs/app.md needs to change, do nothing.\n\nOnly edit docs/app.md. Do not touch any other file.",
+            "statusMessage": "Updating docs/app.md...",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
 }
